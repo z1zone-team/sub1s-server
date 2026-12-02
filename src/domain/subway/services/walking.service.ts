@@ -1,5 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { StationRecord, SubwayGraph } from '../models/subway-graph';
+import {
+  StationRecord,
+  SubwayGraph,
+  stationWalkPoint,
+} from '../models/subway-graph';
 
 export interface WalkMetrics {
   straightDistanceKm: number;
@@ -118,12 +122,8 @@ export class WalkingService {
     const rows: NearestStationResult[] = [];
     for (let i = 0; i < graph.stationCount; i++) {
       const station = graph.station(i);
-      const distance = this.haversineDistanceKm(
-        lat,
-        lng,
-        station.lat,
-        station.lng,
-      );
+      const point = stationWalkPoint(station);
+      const distance = this.haversineDistanceKm(lat, lng, point.lat, point.lng);
       if (distance <= 2.5)
         rows.push({
           station,
@@ -152,7 +152,13 @@ export class WalkingService {
 
     for (let i = 0; i < graph.stationCount; i += 1) {
       const st = graph.station(i);
-      const straightDist = this.haversineDistanceKm(lat, lng, st.lat, st.lng);
+      const point = stationWalkPoint(st);
+      const straightDist = this.haversineDistanceKm(
+        lat,
+        lng,
+        point.lat,
+        point.lng,
+      );
 
       if (straightDist <= maxRadiusKm) {
         const metrics = this.calculateWalkMetrics(straightDist);

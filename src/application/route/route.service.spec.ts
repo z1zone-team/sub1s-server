@@ -23,7 +23,7 @@ describe('RouteService', () => {
   let mockUserRepo: { findPreferences: jest.Mock };
   let mockTravelLogRepo: { findRecentRouteChoices: jest.Mock };
 
-  const testGraph = new SubwayGraph({
+  const testGraphData = {
     stations: [
       {
         id: '02_222',
@@ -63,7 +63,8 @@ describe('RouteService', () => {
       },
     ],
     transfers: [],
-  });
+  };
+  const testGraph = new SubwayGraph(testGraphData);
 
   const sampleRouteResult: RouteResult = {
     mode: 'OPTIMAL',
@@ -754,23 +755,31 @@ describe('RouteService', () => {
     });
 
     it('asks for the walk from the origin to the station and from the station to the destination', async () => {
+      const entrance = { lat: 37.4978, lng: 127.0275 };
+      const [station, ...otherStations] = testGraphData.stations;
+      mockGraphService.getGraph.mockReturnValue(
+        new SubwayGraph({
+          ...testGraphData,
+          stations: [
+            {
+              ...station,
+              walkAccessLat: entrance.lat,
+              walkAccessLng: entrance.lng,
+            },
+            ...otherStations,
+          ],
+        }),
+      );
       walkRoutes.route.mockResolvedValue({ distanceM: 800, polyline: 'x' });
 
       await service.search(request);
 
-      const calls = walkRoutes.route.mock.calls as Array<
-        [{ lat: number; lng: number }, { lat: number; lng: number }]
-      >;
-      expect(
-        calls.some(
-          ([from]) => from.lat === origin.lat && from.lng === origin.lng,
-        ),
-      ).toBe(true);
-      expect(
-        calls.some(
-          ([, to]) => to.lat === destination.lat && to.lng === destination.lng,
-        ),
-      ).toBe(true);
+      expect(walkRoutes.route).toHaveBeenCalledWith(origin, entrance);
+      expect(walkRoutes.route).toHaveBeenCalledWith(entrance, destination);
+      expect(walkRoutes.route).not.toHaveBeenCalledWith(origin, {
+        lat: station.lat,
+        lng: station.lng,
+      });
     });
 
     it('falls back to the straight-line estimate when no walking route can be found', async () => {

@@ -4,7 +4,16 @@ export interface StationRecord {
   stationName: string;
   lat: number;
   lng: number;
+  walkAccessLat?: number | null;
+  walkAccessLng?: number | null;
   lineSeq: number | null;
+}
+
+export function stationWalkPoint(station: StationRecord) {
+  const { lat, lng, walkAccessLat, walkAccessLng } = station;
+  return walkAccessLat != null && walkAccessLng != null
+    ? { lat: walkAccessLat, lng: walkAccessLng }
+    : { lat, lng };
 }
 
 export interface RouteEdgeRecord {
