@@ -59,6 +59,9 @@ async function main(): Promise<void> {
   try {
     const lines = readJson<LineJson[]>(join(OUT_DIR, 'lines.json'));
     const stations = readJson<StationJson[]>(join(OUT_DIR, 'stations.json'));
+    const walkAccessByStation = readJson<
+      Record<string, { lat: number; lng: number }>
+    >(join(OUT_DIR, 'station-walk-access.json'));
     const edges = loadOptional<EdgeJson>('edges.json');
     const transfers = loadOptional<TransferJson>('transfers.json');
 
@@ -76,13 +79,17 @@ async function main(): Promise<void> {
           create: line,
         }),
       ),
-      ...stations.map((station) =>
-        prisma.station.upsert({
+      ...stations.map((station) => {
+        const point = walkAccessByStation[station.id];
+        const data = point
+          ? { ...station, walkAccessLat: point.lat, walkAccessLng: point.lng }
+          : station;
+        return prisma.station.upsert({
           where: { id: station.id },
-          update: { ...station },
-          create: station,
-        }),
-      ),
+          update: data,
+          create: data,
+        });
+      }),
       // edges and transfers have generated ids, so they are replaced instead of merged
       prisma.routeEdge.deleteMany(),
       prisma.transferEdge.deleteMany(),

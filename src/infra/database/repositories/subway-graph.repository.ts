@@ -16,6 +16,8 @@ export class SubwayGraphRepository implements ISubwayGraphRepository {
           stationName: true,
           lat: true,
           lng: true,
+          walkAccessLat: true,
+          walkAccessLng: true,
           lineSeq: true,
         },
       }),

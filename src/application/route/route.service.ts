@@ -43,6 +43,7 @@ import {
 import {
   StationRecord,
   SubwayGraph,
+  stationWalkPoint,
 } from '../../domain/subway/models/subway-graph';
 import {
   ISubwayRouteEngine,
@@ -994,10 +995,7 @@ export class RouteService {
     return Promise.all(
       candidates.map(async (candidate) => {
         if (!candidate.metrics) return candidate;
-        const station = {
-          lat: candidate.station.lat,
-          lng: candidate.station.lng,
-        };
+        const station = stationWalkPoint(candidate.station);
         const routed = await this.routedWalk(
           direction === 'TO_STATION' ? point : station,
           direction === 'TO_STATION' ? station : point,
